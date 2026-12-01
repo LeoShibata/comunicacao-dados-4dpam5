@@ -1,6 +1,7 @@
 class CodificadorPAM5:
-    MAPA_PARA_TENSAO = {0: -2, 1: -1, 2: 1, 3: 2}
-    MAPA_DE_TENSAO = {-2: 0, -1: 1, 1: 2, 2: 3}
+    # ALTERADO: mapeamento agora cobre os 5 níveis (base 5: dígitos 0 a 4)
+    MAPA_PARA_TENSAO = {0: -2, 1: -1, 2: 0, 3: 1, 4: 2}
+    MAPA_DE_TENSAO = {-2: 0, -1: 1, 0: 2, 1: 3, 2: 4}
 
     @staticmethod
     def texto_para_binario(texto: str) -> str:
@@ -16,7 +17,13 @@ class CodificadorPAM5:
         simbolos = []
         for b in binario.split():
             valor = int(b, 2)
-            digitos = [(valor >> 6) & 3, (valor >> 4) & 3, (valor >> 2) & 3, valor & 3]
+            # ALTERADO: converte o byte (0 a 255) em 4 dígitos na base 5
+            digitos = [
+                (valor // 125) % 5,
+                (valor // 25) % 5,
+                (valor // 5) % 5,
+                valor % 5,
+            ]
             simbolos.append([cls.MAPA_PARA_TENSAO[d] for d in digitos])
         return simbolos
 
@@ -25,7 +32,8 @@ class CodificadorPAM5:
         saida = []
         for tensoes in simbolos:
             d = [cls.MAPA_DE_TENSAO[v] for v in tensoes]
-            valor = (d[0] << 6) | (d[1] << 4) | (d[2] << 2) | d[3]
+            # ALTERADO: reconstrói o byte a partir dos 4 dígitos na base 5
+            valor = (d[0] * 125) + (d[1] * 25) + (d[2] * 5) + d[3]
             saida.append(f"{valor:08b}")
         return " ".join(saida)
 
