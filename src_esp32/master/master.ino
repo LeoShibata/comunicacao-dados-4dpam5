@@ -13,7 +13,8 @@ String bufferSerial = "";
 void cadastrarPeer(const uint8_t *mac) {
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, mac, 6);
-  peer.channel = 0;
+  peer.channel = 6;
+  peer.ifidx = WIFI_IF_STA;
   peer.encrypt = false;
   esp_now_add_peer(&peer);
 }
@@ -36,13 +37,16 @@ void enviarParaSlaves(const String &mensagem) {
 
 void setup() {
   Serial.begin(115200);
+  delay(500);
   pinMode(PINO_LED, OUTPUT);
 
   WiFi.mode(WIFI_STA);
-  WiFi.disconnect(); // Mantém no canal padrão sem tentar buscar roteador
+  WiFi.disconnect();
 
+  esp_wifi_set_promiscuous(true);
   esp_wifi_set_channel(6, WIFI_SECOND_CHAN_NONE);
-  
+  esp_wifi_set_promiscuous(false);
+
   if (esp_now_init() != ESP_OK) {
     Serial.println("ERRO: falha ao iniciar ESP-NOW");
     return;
@@ -66,17 +70,4 @@ void loop() {
       bufferSerial = "";
     }
   }
-}
-
-void enviarParaSlaves(const String &mensagem) {
-  const uint8_t *dados = (const uint8_t *)mensagem.c_str();
-  size_t total = mensagem.length();
-
-  digitalWrite(PINO_LED, HIGH);
-  for (size_t inicio = 0; inicio < total; inicio += TAMANHO_BLOCO) {
-    size_t tamanho = min((size_t)TAMANHO_BLOCO, total - inicio);
-    esp_now_send(macBroadcast, dados + inicio, tamanho);
-    delay(25);
-  }
-  digitalWrite(PINO_LED, LOW);
 }
